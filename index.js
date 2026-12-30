@@ -6,6 +6,7 @@ const { MongoClient, ServerApiVersion } = require("mongodb");
 const createAuthRouter = require("./routes/authRoutes");
 const createDoctorRouter = require("./routes/doctorRoutes");
 const createAppointmentRouter = require("./routes/appointmentRoutes");
+const createAnalyticsRouter = require("./routes/analyticsRoutes");
 const { verifyToken, authorizeRoles } = require("./middleware/authMiddleware");
 
 const app = express();
@@ -59,6 +60,10 @@ async function startServer() {
     app.use(
   "/api/appointments",
   createAppointmentRouter({ slotsCollection, appointmentsCollection, doctorsCollection })
+);
+app.use(
+  "/api/analytics",
+  createAnalyticsRouter({ appointmentsCollection, slotsCollection })
 );
 
     // ৪. রোল-বেজড JWT টেস্ট রুট (Admin চেক)
