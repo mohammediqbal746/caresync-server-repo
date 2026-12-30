@@ -4,19 +4,20 @@ require("dotenv").config();
 const { MongoClient, ServerApiVersion } = require("mongodb");
 
 const createAuthRouter = require("./routes/authRoutes");
+const createDoctorRouter = require("./routes/doctorRoutes");
 const { verifyToken, authorizeRoles } = require("./middleware/authMiddleware");
 
 const app = express();
 const port = process.env.PORT || 5000;
 
-// মিডলওয়্যার
+// মিডলওয়্যার
 app.use(cors());
 app.use(express.json());
 
 // MongoDB URI যাচাই
 const uri = process.env.MONGODB_URI;
 if (!uri) {
-  console.error("MONGODB_URI পাওয়া যায়নি। .env ফাইল চেক করুন।");
+  console.error("MONGODB_URI পাওয়া যায়নি। .env ফাইল চেক করুন।");
   process.exit(1);
 }
 
@@ -38,7 +39,7 @@ async function startServer() {
     // ১. ডাটাবেজের সাথে কানেক্ট ও পিং যাচাই
     await client.connect();
     await client.db("admin").command({ ping: 1 });
-    console.log("MongoDB-এর সাথে সফলভাবে কানেক্ট হয়েছে!");
+    console.log("MongoDB-এর সাথে সফলভাবে কানেক্ট হয়েছে!");
 
     // ২. ডাটাবেজ ও কালেকশনগুলো তৈরি
     const db = client.db("caresyncDB");
@@ -48,8 +49,12 @@ async function startServer() {
     const appointmentsCollection = db.collection("appointments");
     const paymentsCollection = db.collection("payments");
 
-    // ৩. Auth রাউট যুক্ত করা (Register & Login)
+    // ৩. Auth ও Doctor রাউট যুক্ত করা
     app.use("/api/auth", createAuthRouter(usersCollection));
+    app.use(
+      "/api/doctors",
+      createDoctorRouter({ doctorsCollection, slotsCollection, appointmentsCollection })
+    );
 
     // ৪. রোল-বেজড JWT টেস্ট রুট (Admin চেক)
     app.get("/api/admin/check", verifyToken, authorizeRoles("Admin"), (req, res) => {
