@@ -8,7 +8,7 @@ function createAdminRouter({ usersCollection, doctorsCollection }) {
   // এই রাউটারের সব রাউট শুধুমাত্র Admin-এর জন্য
   router.use(verifyToken, authorizeRoles("Admin"));
 
-  // সব ইউজার দেখা (পাসওয়ার্ড বাদ দিয়ে)
+  // সব ইউজার দেখা (পাসওয়ার্ড বাদ দিয়ে)
   router.get("/users", async (req, res) => {
     try {
       const users = await usersCollection
@@ -31,6 +31,48 @@ function createAdminRouter({ usersCollection, doctorsCollection }) {
     }
   });
 
+  // ডাক্তার ভেরিফাই / অ্যাপ্রুভ করা (ক্লায়েন্টের /verify কলের জন্য)
+  router.patch("/doctors/:id/verify", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const requestedStatus = req.body?.status || "approved";
+
+      if (!ObjectId.isValid(id)) {
+        return res.status(400).json({ message: "Invalid doctor ID" });
+      }
+
+      if (!["approved", "rejected", "pending"].includes(requestedStatus)) {
+        return res.status(400).json({ message: "Invalid status value" });
+      }
+
+      const isApproved = requestedStatus === "approved";
+      const result = await doctorsCollection.updateOne(
+        { _id: new ObjectId(id) },
+        {
+          $set: {
+            status: requestedStatus,
+            isVerified: isApproved,
+            verifiedAt: isApproved ? new Date() : null,
+            reviewedAt: new Date(),
+            reviewedBy: req.user.email,
+          },
+        }
+      );
+
+      if (result.matchedCount === 0) {
+        return res.status(404).json({ message: "Doctor not found" });
+      }
+
+      res.json({
+        message: `Doctor ${requestedStatus} successfully`,
+        status: requestedStatus,
+        isVerified: isApproved,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to verify doctor", error: error.message });
+    }
+  });
+
   // ডাক্তার অ্যাপ্রুভ বা রিজেক্ট করা
   router.patch("/doctors/:id/status", async (req, res) => {
     try {
@@ -45,9 +87,18 @@ function createAdminRouter({ usersCollection, doctorsCollection }) {
         return res.status(400).json({ message: "Invalid status value" });
       }
 
+      const isApproved = status === "approved";
       const result = await doctorsCollection.updateOne(
         { _id: new ObjectId(id) },
-        { $set: { status, reviewedAt: new Date(), reviewedBy: req.user.email } }
+        {
+          $set: {
+            status,
+            isVerified: isApproved,
+            verifiedAt: isApproved ? new Date() : null,
+            reviewedAt: new Date(),
+            reviewedBy: req.user.email,
+          },
+        }
       );
 
       if (result.matchedCount === 0) {
