@@ -39,6 +39,14 @@ const client = new MongoClient(uri, {
 app.get("/", (req, res) => {
   res.send("CareSync Server is running!");
 });
+// Health check route
+app.get("/api/health", (req, res) => {
+  res.json({
+    status: "ok",
+    service: "CareSync Server",
+    timestamp: new Date().toISOString(),
+  });
+});
 
 async function startServer() {
   try {
