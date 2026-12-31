@@ -10,6 +10,7 @@ const createAnalyticsRouter = require("./routes/analyticsRoutes");
 const createPaymentRouter = require("./routes/paymentRoutes");
 const createAiRouter = require("./routes/aiRoutes");
 const createAdminRouter = require("./routes/adminRoutes");
+const { notFoundHandler, errorHandler } = require("./middleware/errorMiddleware");
 const { verifyToken, authorizeRoles } = require("./middleware/authMiddleware");
 
 const app = express();
@@ -82,8 +83,11 @@ app.use(
     app.get("/api/admin/check", verifyToken, authorizeRoles("Admin"), (req, res) => {
       res.json({ message: "Admin access granted", user: req.user });
     });
+    // ৫. 404 ও Global Error Middleware
+app.use(notFoundHandler);
+app.use(errorHandler);
 
-    // ৫. সার্ভার চালু করা
+    // 6. সার্ভার চালু করা
     app.listen(port, () => {
       console.log(`CareSync server is running on port ${port}`);
     });
