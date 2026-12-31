@@ -9,6 +9,7 @@ const createAppointmentRouter = require("./routes/appointmentRoutes");
 const createAnalyticsRouter = require("./routes/analyticsRoutes");
 const createPaymentRouter = require("./routes/paymentRoutes");
 const createAiRouter = require("./routes/aiRoutes");
+const createAdminRouter = require("./routes/adminRoutes");
 const { verifyToken, authorizeRoles } = require("./middleware/authMiddleware");
 
 const app = express();
@@ -72,6 +73,10 @@ app.use(
   createPaymentRouter({ appointmentsCollection, paymentsCollection })
 );
 app.use("/api/ai", createAiRouter());
+app.use(
+  "/api/admin",
+  createAdminRouter({ usersCollection, doctorsCollection })
+);
 
     // ৪. রোল-বেজড JWT টেস্ট রুট (Admin চেক)
     app.get("/api/admin/check", verifyToken, authorizeRoles("Admin"), (req, res) => {
